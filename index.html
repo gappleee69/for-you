@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Для тебя</title>
+<meta name="claude:search" content="Открытка-анимация: вращающийся жёлтый тюльпан, сложенный из букв, с мерцающими частицами. Нажатие рассыпает и снова собирает цветок.">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#050714}
 body{background:radial-gradient(circle at 50% 42%,#1b1c3a,#050714 70%)}
@@ -23,7 +24,7 @@ function add(pos,n,col,petal){
   const l=Math.hypot(...n)||1,seed=Math.random();
   pts.push({pos,n:n.map(v=>v/l),col,petal,seed,
     ang:rnd(0,6.283),r:rnd(1.6,4),h:rnd(-3.2,3.4),sp:rnd(.3,.9),
-    st:5+(pos[1]+4)/6.4*5.5+seed*1.5,spark:pts.length%28===0,
+    st:1+(pos[1]+4)/6.4*9+seed*1.5,spark:pts.length%28===0,
     vel:[pos[0]*rnd(1,3)+rnd(-1,1),rnd(-1,3),pos[2]*rnd(1,3)+rnd(-1,1)]});
 }
 function surface(f,nu,nv,color,petal){
@@ -71,46 +72,38 @@ c.addEventListener('click',()=>{
   mode=mode==='out'?'in':'out';t0=performance.now();
 });
 
-// маленькие сердечки и звёздочки в том же стиле, что и цветок
-const MASKS=[['.#.#.','#####','#####','.###.','..#..'],['..#..','.###.','#####','.###.','..#..']];
-function sprite(mask,rgb){
-  const o=document.createElement('canvas'),g=o.getContext('2d'),K=5,w=CW*.8,h=CH*.65;
-  o.width=5*w*K;o.height=5*h*K;g.scale(K,K);
-  g.textAlign='center';g.textBaseline='middle';g.font='bold 5.5px Menlo, Consolas, monospace';
-  let i=0;
-  mask.forEach((line,r)=>[...line].forEach((m,k)=>{
-    if(m!=='#')return;
-    let ch=PHRASE[i++%PHRASE.length];
-    if(ch===' ')ch=PHRASE[i++%PHRASE.length];
-    g.fillStyle=`rgba(${rgb},.3)`;g.fillRect(k*w,r*h,w,h);
-    g.fillStyle=`rgb(${rgb})`;g.fillText(ch,k*w+w/2,r*h+h/2);
-  }));
+// разноцветные мерцающие частицы
+function dot(rgb){
+  const o=document.createElement('canvas'),g=o.getContext('2d');
+  o.width=o.height=64;
+  const r=g.createRadialGradient(32,32,0,32,32,32);
+  r.addColorStop(0,'#fff');r.addColorStop(.18,`rgb(${rgb})`);
+  r.addColorStop(.4,`rgba(${rgb},.3)`);r.addColorStop(1,`rgba(${rgb},0)`);
+  g.fillStyle=r;g.fillRect(0,0,64,64);
   return o;
 }
-const tints=['255,194,212','255,240,168','220,200,255','196,228,255'];
-const sparks=Array.from({length:32},(_,i)=>({
-  img:sprite(MASKS[Math.random()<.5?0:1],tints[i%4]),
-  x:rnd(20,380),y:i*600/32+rnd(-12,12),k:rnd(.8,1.15),speed:rnd(7,18),ph:rnd(0,6.283)}));
+const dots=['255,170,200','255,230,130','200,170,255','160,215,255','180,245,200'].map(dot);
+const sparks=Array.from({length:70},(_,i)=>({img:dots[i%5],x:rnd(10,390),y:rnd(0,600),
+  size:rnd(5,15),speed:rnd(5,18),ph:rnd(0,6.283)}));
 function drawSparks(T,show){
   for(const p of sparks){
     const y=((p.y-T*p.speed)%600+600)%600+20;
-    const edge=Math.max(0,Math.min(1,(y-55)/80,(610-y)/80));
-    const w=20*p.k,h=23*p.k;
-    x.globalAlpha=show*edge*(.6+.4*Math.sin(T*1.3+p.ph));
-    x.drawImage(p.img,p.x+Math.sin(T*.6+p.ph)*10-w/2,y-h/2,w,h);
+    const edge=Math.max(0,Math.min(1,(y-20)/80,(620-y)/80));
+    x.globalAlpha=show*edge*(.55+.45*Math.sin(T*1.5+p.ph));
+    x.drawImage(p.img,p.x+Math.sin(T*.6+p.ph)*12-p.size/2,y-p.size/2,p.size,p.size);
   }
   x.globalAlpha=1;
 }
 function frame(now){
   const t=(now-t0)/1000,T=now/1000,angle=T*.445;
-  const bloom=mode==='intro'?ease((t-8)/7):1;
+  const bloom=mode==='intro'?ease((t-6)/9):1;
   const ca=Math.cos(angle),sa=Math.sin(angle),cp=Math.cos(.25),sp=Math.sin(.25);
   depth.fill(-1e9);cell.fill(null);
   for(const p of pts){
     let [X,Y,Z]=p.pos,a=1;
     if(p.petal){const o=.55+.45*bloom;X*=o;Z*=o;}
     if(mode==='intro'){
-      a=ease((t-p.st)/3);
+      a=ease((t-p.st)/3.5);
       if(!p.spark&&a<.4)continue;
     }else if(mode==='in')a=ease((t-p.seed*1.6)/1.6);
     else a=1-ease((t-p.seed*1.6)/1.58);
@@ -133,7 +126,7 @@ function frame(now){
   x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);
   x.setTransform(s,0,0,s,dx,dy);
   x.textAlign='center';x.textBaseline='middle';x.font='bold 7px Menlo, Consolas, monospace';
-  const born=mode==='intro'?ease(t/4):1;
+  const born=mode==='intro'?ease(t/1.5):1;
   for(let i=0;i<cell.length;i++){
     const q=cell[i];if(!q)continue;
     const col=i%COLS,row=i/COLS|0,px=col*CW,py=row*CH;
